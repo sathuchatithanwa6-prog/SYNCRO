@@ -237,7 +237,7 @@ func _refresh_projects() -> void:
 			line.add_child(info)
 			var open_button := Button.new()
 			open_button.text = "รายละเอียด"
-			open_button.pressed.connect(func(): _show_project(entry))
+			open_button.pressed.connect(_show_project.bind(entry))
 			line.add_child(open_button)
 			projects_list.add_child(item)
 		entry = dir.get_next()
