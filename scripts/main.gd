@@ -332,7 +332,7 @@ func _submit_position(position: Vector3, yaw: float) -> void:
 func _relay_position(peer_id: int, position: Vector3, yaw: float) -> void:
 	if not remote_players.has(peer_id):
 		_spawn_remote_player(peer_id)
-	var avatar: MeshInstance3D = remote_players[peer_id]
+	var avatar: Node3D = remote_players[peer_id]
 	avatar.position = position
 	avatar.rotation.y = yaw
 
