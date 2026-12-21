@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131c"><meta name="description" content="ดาวน์โหลด SYNCRO เกม 3D Sandbox และ Farm Life สำหรับ Android">
+<title>SYNCRO — Download</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b0e15;color:#f5f7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29365a 0,#111827 38%,#0b0e15 72%);min-height:100vh}
+main{width:min(920px,calc(100% - 32px));margin:auto;padding:58px 0 42px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.18em;font-size:14px;color:#c8d5ff}
+.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#a8c7ff,#7768ff);display:grid;place-items:center;color:#101323;font-size:22px}
+.hero{text-align:center;padding:68px 0 42px}.eyebrow{color:#9db4ff;font-size:12px;letter-spacing:.22em;font-weight:700}.hero h1{font-size:clamp(48px,10vw,88px);letter-spacing:-.07em;margin:14px 0 8px}.hero p{color:#aab4c9;font-size:16px;line-height:1.8;max-width:570px;margin:0 auto}
+.panel{max-width:620px;margin:0 auto;background:#171d2a;border:1px solid #30394d;border-radius:24px;padding:26px;box-shadow:0 24px 80px #0005}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.version{font-size:13px;color:#aab4c9}.status{font-size:12px;padding:7px 11px;border-radius:999px;background:#25324a;color:#c7d7ff}.download{display:flex;justify-content:center;align-items:center;width:100%;margin:22px 0 12px;padding:17px;border-radius:14px;background:#b8caff;color:#101526;text-decoration:none;font-weight:800;font-size:16px}.download.disabled{opacity:.55;pointer-events:none}.secondary{display:inline-block;color:#b9c8f4;text-decoration:none;font-size:13px}.notes{border-top:1px solid #30394d;margin-top:20px;padding-top:17px;color:#aab4c9;font-size:13px;line-height:1.8;white-space:pre-wrap;max-height:180px;overflow:auto}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px auto;max-width:620px}.feature{padding:17px;border:1px solid #252d3e;border-radius:16px;background:#111722;color:#d7def1;font-size:13px}.feature b{display:block;margin-bottom:7px;color:#fff}footer{text-align:center;color:#69758e;font-size:12px;margin-top:40px}
+@media(max-width:600px){main{padding-top:28px}.hero{padding:48px 0 30px}.panel{padding:20px}.features{grid-template-columns:1fr}.feature{padding:14px}}
+</style></head>
+<body><main>
+<div class="brand"><div class="mark">S</div> SYNCRO</div>
+<section class="hero"><div class="eyebrow">A WORLD TO CREATE & EXPLORE</div><h1>SYNCRO</h1><p>เข้าสู่โลก 3D Sandbox ที่คุณสามารถสำรวจ สร้างสรรค์ และเริ่มต้นการผจญภัยใน Farm Life</p></section>
+<section class="panel">
+<div class="row"><strong>SYNCRO for Android</strong><span class="status" id="state">กำลังตรวจสอบเวอร์ชัน</span></div>
+<div class="row" style="margin-top:12px"><span class="version" id="version">กำลังโหลดข้อมูลจาก GitHub Releases…</span><span class="version" id="date"></span></div>
+<a class="download disabled" id="download" href="#" aria-disabled="true">กำลังค้นหาไฟล์ APK…</a>
+<div style="text-align:center"><a class="secondary" id="release" href="https://github.com/sathuchatithanwa6-prog/SYNCRO/releases" target="_blank" rel="noopener">ดู Release ทั้งหมดบน GitHub ↗</a></div>
+<div class="notes" id="notes">ระบบจะดึงเวอร์ชันล่าสุดและบันทึกการเปลี่ยนแปลงจาก GitHub โดยตรง</div>
+</section>
+<section class="features"><div class="feature"><b>3D World</b>สำรวจโลกและมุมกล้องอิสระ</div><div class="feature"><b>Farm Life</b>ปลูกพืชและเก็บเกี่ยว</div><div class="feature"><b>Updates</b>ตรวจสอบรุ่นล่าสุดจาก GitHub</div></section>
+<footer>© SYNCRO Project · Android download</footer>
+</main>
+<script>
+const api="https://api.github.com/repos/sathuchatithanwa6-prog/SYNCRO/releases/latest";
+const button=document.getElementById("download");
+fetch(api,{headers:{Accept:"application/vnd.github+json"}}).then(r=>{if(!r.ok)throw new Error("GitHub API "+r.status);return r.json()}).then(release=>{
+ const asset=(release.assets||[]).find(a=>a.name.toLowerCase().endsWith(".apk"));
+ document.getElementById("state").textContent=asset?"พร้อมดาวน์โหลด":"ยังไม่มี APK";
+ document.getElementById("version").textContent="เวอร์ชัน "+(release.tag_name||"ไม่ระบุ");
+ document.getElementById("date").textContent=release.published_at?new Date(release.published_at).toLocaleDateString("th-TH"):"";
+ document.getElementById("release").href=release.html_url;
+ document.getElementById("notes").textContent=release.body||"ไม่มีบันทึกการเปลี่ยนแปลง";
+ if(asset){button.href=asset.browser_download_url;button.textContent="ดาวน์โหลด APK";button.classList.remove("disabled");button.removeAttribute("aria-disabled")}
+ else{button.href=release.html_url;button.textContent="เปิดหน้า Release";button.classList.remove("disabled");button.removeAttribute("aria-disabled")}
+}).catch(err=>{document.getElementById("state").textContent="ตรวจสอบไม่ได้";document.getElementById("version").textContent=err.message;document.getElementById("notes").textContent="ไม่สามารถเชื่อมต่อ GitHub ได้ กรุณาลองใหม่อีกครั้ง";button.textContent="เปิด GitHub Releases";button.href="https://github.com/sathuchatithanwa6-prog/SYNCRO/releases";button.classList.remove("disabled");button.removeAttribute("aria-disabled")});
+</script></body></html>
