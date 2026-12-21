@@ -209,11 +209,20 @@ func _request(endpoint: String, payload: Dictionary) -> bool:
 	var response = await request_node.request_completed
 	busy = false
 	_last_http_status = int(response[1])
-	var parsed = JSON.parse_string(response[3].get_string_from_utf8())
+	var response_body := response[3].get_string_from_utf8()
+	var parsed = JSON.parse_string(response_body)
+	if int(response[0]) != HTTPRequest.RESULT_SUCCESS:
+		status_label.text = "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (" + str(response[0]) + ") กรุณาตรวจสอบอินเทอร์เน็ต"
+		return false
 	if response[1] < 200 or response[1] >= 300:
-		var message := "ดำเนินการไม่สำเร็จ"
+		var message := "เซิร์ฟเวอร์ปฏิเสธคำขอ"
+		var error_code := ""
 		if parsed is Dictionary:
 			message = str(parsed.get("msg", parsed.get("message", parsed.get("error_description", parsed.get("error", message)))))
+			error_code = str(parsed.get("error_code", parsed.get("code", "")))
+		if not error_code.is_empty() and error_code != message:
+			message += " [" + error_code + "]"
+		message += " (HTTP " + str(_last_http_status) + ")"
 		status_label.text = message
 		return false
 	if parsed is Dictionary:
