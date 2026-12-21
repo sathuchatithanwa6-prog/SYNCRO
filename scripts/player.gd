@@ -13,15 +13,17 @@ var camera_distance := 6.0
 var camera_yaw := 0.0
 var camera_pitch := -0.12
 var rotating_with_mouse := false
-var active_touch_id := -1
 var touch_positions: Dictionary = {}
 var previous_pinch_distance := 0.0
+var touch_look_enabled := true
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
 
 func _ready() -> void:
 	_update_camera()
+	if OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -38,7 +40,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	move_and_slide()
 
-func _unhandled_input(event: InputEvent) -> void:
+# Use _input rather than _unhandled_input: mobile HUD controls can otherwise
+# consume touch events before the camera receives them.
+func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			rotating_with_mouse = event.pressed
@@ -52,37 +56,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch:
 		var width := get_viewport().get_visible_rect().size.x
 		if event.pressed:
-			# Reserve the left side for the movement joystick and UI buttons.
-			if event.position.x < width * 0.42:
+			# The left 40% is reserved for the movement joystick.
+			if event.position.x < width * 0.40:
 				return
 			touch_positions[event.index] = event.position
-			if touch_positions.size() == 1:
-				active_touch_id = event.index
-			elif touch_positions.size() == 2:
+			if touch_positions.size() >= 2:
 				previous_pinch_distance = _get_pinch_distance()
 		else:
 			touch_positions.erase(event.index)
-			if touch_positions.size() == 1:
-				active_touch_id = int(touch_positions.keys()[0])
-			else:
-				active_touch_id = -1
-				previous_pinch_distance = 0.0
+			previous_pinch_distance = _get_pinch_distance() if touch_positions.size() >= 2 else 0.0
 	elif event is InputEventScreenDrag:
-		if touch_positions.has(event.index):
-			if touch_positions.size() >= 2:
-				var old_distance := previous_pinch_distance
-				touch_positions[event.index] = event.position
-				var new_distance := _get_pinch_distance()
-				if old_distance > 0.0:
-					_change_zoom((old_distance - new_distance) * 0.018)
-				previous_pinch_distance = new_distance
-			elif event.index == active_touch_id:
-				touch_positions[event.index] = event.position
-				_orbit(event.relative, touch_sensitivity)
+		if not touch_positions.has(event.index):
+			return
+		if touch_positions.size() >= 2:
+			var old_distance := previous_pinch_distance
+			touch_positions[event.index] = event.position
+			var new_distance := _get_pinch_distance()
+			if old_distance > 0.0:
+				_change_zoom((old_distance - new_distance) * 0.025)
+			previous_pinch_distance = new_distance
+		else:
+			touch_positions[event.index] = event.position
+			_orbit(event.relative, touch_sensitivity)
 
 func _orbit(relative_motion: Vector2, sensitivity: float) -> void:
 	camera_yaw = wrapf(camera_yaw - relative_motion.x * sensitivity, -PI, PI)
-	camera_pitch = clamp(camera_pitch - relative_motion.y * sensitivity, -0.9, 0.45)
+	camera_pitch = clamp(camera_pitch - relative_motion.y * sensitivity, -0.85, 0.35)
 	_update_camera()
 
 func _change_zoom(amount: float) -> void:
