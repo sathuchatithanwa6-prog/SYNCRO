@@ -39,8 +39,12 @@ create table if not exists public.syncro_friend_requests (
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
     constraint syncro_friend_requests_no_self check (sender_id <> receiver_id),
-    constraint syncro_friend_requests_one_per_pair unique (pair_low, pair_high)
+    constraint syncro_friend_requests_status_check check (status in ('pending', 'accepted', 'declined'))
 );
+
+create unique index if not exists syncro_friend_requests_active_pair_uidx
+    on public.syncro_friend_requests (pair_low, pair_high)
+    where status in ('pending', 'accepted');
 
 create index if not exists syncro_friend_requests_receiver_status_idx
     on public.syncro_friend_requests (receiver_id, status, created_at desc);
@@ -105,6 +109,9 @@ create policy "Users can delete their own saved worlds"
     on public.syncro_world_saves for delete to authenticated
     using ((select auth.uid()) = owner_id);
 
-grant select, insert, update on public.syncro_profiles to authenticated;
-grant select, insert, update, delete on public.syncro_friend_requests to authenticated;
-grant select, insert, update, delete on public.syncro_world_saves to authenticated;
+grant select, insert on public.syncro_profiles to authenticated;
+grant update (username, display_name, updated_at) on public.syncro_profiles to authenticated;
+grant select, insert, delete on public.syncro_friend_requests to authenticated;
+grant update (status, updated_at) on public.syncro_friend_requests to authenticated;
+grant select, insert, delete on public.syncro_world_saves to authenticated;
+grant update (slug, world_name, world_data, updated_at) on public.syncro_world_saves to authenticated;
