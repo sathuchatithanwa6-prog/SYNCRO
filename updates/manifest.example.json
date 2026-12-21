@@ -1,0 +1,20 @@
+{
+  "game": "SYNCRO",
+  "channel": "stable",
+  "content_version": 1,
+  "minimum_client_version": "0.1.0",
+  "packs": [
+    {
+      "id": "language_th",
+      "version": 1,
+      "url": "https://example.invalid/packs/th.pck",
+      "sha256": "REPLACE_WITH_REAL_SHA256"
+    },
+    {
+      "id": "starter_world",
+      "version": 1,
+      "url": "https://example.invalid/packs/starter-world.pck",
+      "sha256": "REPLACE_WITH_REAL_SHA256"
+    }
+  ]
+}
