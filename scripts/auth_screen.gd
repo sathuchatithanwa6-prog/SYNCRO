@@ -1,6 +1,6 @@
 extends Control
 
-signal authenticated(user: Dictionary, access_token: String)
+signal authenticated(session: Dictionary)
 
 const SUPABASE_URL := "https://ornbzyefxrhjlczgdked.supabase.co"
 const SUPABASE_KEY := "sb_publishable_QVkBBZmsIiuSa8BqAXr1Kw_YAe7kDeQ"
@@ -168,7 +168,7 @@ func _submit() -> void:
 		status_label.text = message
 		return
 	if parsed is Dictionary and parsed.has("access_token"):
-		authenticated.emit(parsed.get("user", {}), str(parsed["access_token"]))
+		authenticated.emit(parsed)
 		queue_free()
 	elif mode == "signup":
 		status_label.text = "สมัครเรียบร้อย หากระบบขอการยืนยัน ให้ตรวจสอบอีเมลหรือ SMS ก่อนเข้าสู่ระบบ"
