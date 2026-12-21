@@ -14,6 +14,7 @@ var checking := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	current_version = str(ProjectSettings.get_setting("application/config/version", "0.1.0"))
 	request_node = HTTPRequest.new()
 	request_node.timeout = 15.0
