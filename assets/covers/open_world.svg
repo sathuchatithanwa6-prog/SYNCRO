@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7cb9ed"/><stop offset="1" stop-color="#d9e9ff"/></linearGradient><linearGradient id="hill" x2="0" y2="1"><stop stop-color="#527d9e"/><stop offset="1" stop-color="#172d42"/></linearGradient></defs>
+<rect width="960" height="540" fill="url(#sky)"/>
+<circle cx="760" cy="105" r="54" fill="#fff2c5" opacity=".9"/>
+<path d="M0 300 Q150 190 310 290 T640 265 T960 285 V540 H0Z" fill="#c4e2ff" opacity=".55"/>
+<path d="M0 360 Q170 260 360 355 T700 335 T960 350 V540 H0Z" fill="url(#hill)"/>
+<g fill="#f2f7ff"><path d="M130 265 l130 -100 130 100 -55 18 -30 60 H190 l-30 -60z"/><path d="M500 245 l150 -125 150 125 -55 25 -30 65 H590 l-35 -65z"/></g><g fill="#617b9d"><rect x="205" y="245" width="105" height="110"/><rect x="600" y="220" width="115" height="135"/></g><path d="M0 390 Q240 330 480 400 T960 380" fill="none" stroke="#d8f0ff" stroke-width="8"/>
+<rect y="405" width="960" height="135" fill="#0e1a2c" opacity=".55"/>
+<text x="54" y="455" font-family="Arial,sans-serif" font-size="52" font-weight="800" fill="#fff">OPEN WORLD</text>
+<text x="58" y="493" font-family="Arial,sans-serif" font-size="20" letter-spacing="4" fill="#e4eaff">EXPLORE • MEET • ADVENTURE</text>
+<path d="M55 55 h70 l-35 -35z" fill="#fff" opacity=".8"/>
+</svg>
