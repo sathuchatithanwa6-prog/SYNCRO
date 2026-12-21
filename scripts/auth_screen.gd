@@ -13,6 +13,7 @@ var email_input: LineEdit
 var password_input: LineEdit
 var request_node: HTTPRequest
 var busy := false
+var _last_http_status := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -129,9 +130,11 @@ func _restore_session() -> void:
 	var ok := await _request("/auth/v1/token?grant_type=refresh_token", payload)
 	if ok and _last_session.has("access_token"):
 		_accept_session(_last_session)
-	else:
+	elif _last_http_status == 400 or _last_http_status == 401:
 		_clear_session()
 		status_label.text = "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง"
+	else:
+		status_label.text = "ยังตรวจสอบเซสชันไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองเปิดแอปอีกครั้ง"
 
 var _last_session: Dictionary = {}
 
@@ -139,6 +142,8 @@ func _request(endpoint: String, payload: Dictionary) -> bool:
 	if busy:
 		return false
 	busy = true
+	_last_session = {}
+	_last_http_status = 0
 	var headers := PackedStringArray(["Content-Type: application/json", "apikey: " + SUPABASE_KEY])
 	var err := request_node.request(SUPABASE_URL + endpoint, headers, HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if err != OK:
@@ -147,6 +152,7 @@ func _request(endpoint: String, payload: Dictionary) -> bool:
 		return false
 	var response = await request_node.request_completed
 	busy = false
+	_last_http_status = int(response[1])
 	var parsed = JSON.parse_string(response[3].get_string_from_utf8())
 	if response[1] < 200 or response[1] >= 300:
 		var message := "ดำเนินการไม่สำเร็จ"
