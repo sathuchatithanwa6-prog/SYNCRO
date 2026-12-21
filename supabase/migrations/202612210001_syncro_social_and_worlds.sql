@@ -99,8 +99,7 @@ grant update (username, display_name, updated_at) on public.syncro_profiles to a
 grant select, insert, update, delete on public.syncro_friend_requests to authenticated;
 grant select, insert, update, delete on public.syncro_world_saves to authenticated;
 
-create schema if not exists private;
-create or replace function private.handle_new_syncro_user()
+create or replace function public.syncro_create_profile()
 returns trigger
 language plpgsql
 security definer
@@ -127,8 +126,8 @@ begin
 end;
 $function$;
 
-revoke all on function private.handle_new_syncro_user() from public, anon, authenticated;
-drop trigger if exists on_syncro_auth_user_created on auth.users;
-create trigger on_syncro_auth_user_created
+revoke all on function public.syncro_create_profile() from public, anon, authenticated;
+drop trigger if exists syncro_auth_user_created on auth.users;
+create trigger syncro_auth_user_created
     after insert on auth.users for each row
-    execute function private.handle_new_syncro_user();
+    execute function public.syncro_create_profile();
