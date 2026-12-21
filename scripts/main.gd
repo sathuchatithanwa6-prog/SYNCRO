@@ -21,13 +21,18 @@ var low_performance_mode := false
 
 func _ready() -> void:
 	# Require a real Supabase account before entering the game world.
+	var auth_layer := CanvasLayer.new()
+	auth_layer.name = "AuthenticationLayer"
+	auth_layer.layer = 100
+	add_child(auth_layer)
 	var auth_screen := preload("res://scripts/auth_screen.gd").new()
 	auth_screen.name = "AuthScreen"
-	add_child(auth_screen)
+	auth_layer.add_child(auth_screen)
 	hud.visible = false
 	var auth_result = await auth_screen.authenticated
 	GameState.set_meta("auth_user", auth_result[0])
 	GameState.set_meta("auth_access_token", auth_result[1])
+	auth_layer.queue_free()
 	_configure_device_performance()
 	_setup_inputs()
 	_setup_environment()
