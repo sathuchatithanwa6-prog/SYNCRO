@@ -22,3 +22,4 @@ textures/default_filters/use_nearest_mipmap_filter=false
 
 [autoload]
 GameState="*res://scripts/game_state.gd"
+SyncroBackend="*res://scripts/syncro_backend.gd"
