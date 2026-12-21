@@ -16,8 +16,11 @@ var network_label: Label
 var remote_players: Dictionary = {}
 var last_network_send := 0.0
 var multiplayer_dialog: AcceptDialog
+var performance_sample_time := 0.0
+var low_performance_mode := false
 
 func _ready() -> void:
+	_configure_device_performance()
 	_setup_inputs()
 	_setup_environment()
 	GameState.farm_status_changed.connect(_set_status)
@@ -35,6 +38,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout_hud)
 
 func _process(delta: float) -> void:
+	performance_sample_time += delta
+	if performance_sample_time >= 2.5:
+		performance_sample_time = 0.0
+		_adjust_frame_limit()
 	if GameState.planted and crop_stage < 3:
 		crop_timer += delta
 		if crop_timer >= 8.0:
@@ -49,6 +56,25 @@ func _process(delta: float) -> void:
 			_relay_position.rpc(1, player.global_position, player.camera_yaw)
 		else:
 			_submit_position.rpc_id(1, player.global_position, player.camera_yaw)
+
+
+func _configure_device_performance() -> void:
+	# Keep a predictable frame cap on mobile; lower-core devices start conservatively.
+	Engine.max_fps = 30 if OS.get_processor_count() <= 4 else 60
+	Engine.physics_ticks_per_second = 60
+	if OS.has_feature("mobile"):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+
+func _adjust_frame_limit() -> void:
+	if not OS.has_feature("mobile"):
+		return
+	var current_fps := Engine.get_frames_per_second()
+	if current_fps < 28 and not low_performance_mode:
+		low_performance_mode = true
+		Engine.max_fps = 30
+	elif current_fps >= 52 and low_performance_mode:
+		low_performance_mode = false
+		Engine.max_fps = 60
 
 func _setup_environment() -> void:
 	var env_node := $WorldEnvironment
