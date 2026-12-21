@@ -1,0 +1,66 @@
+name: Build SYNCRO Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "project.godot"
+      - "export_presets.cfg"
+      - "scenes/**"
+      - "scripts/**"
+      - "assets/**"
+      - ".github/workflows/build-syncro-android.yml"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /github/home/.local/share/godot/export_templates/4.4.1.stable
+          curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o /tmp/templates.tpz
+          unzip -o /tmp/templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/android_debug.apk /github/home/.local/share/godot/export_templates/4.4.1.stable/
+          cp /tmp/godot-templates/templates/android_release.apk /github/home/.local/share/godot/export_templates/4.4.1.stable/
+
+      - name: Configure Android signing
+        run: |
+          mkdir -p /github/home/.android
+          keytool -genkeypair -noprompt -keystore /github/home/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p artifacts
+          godot --headless --path . --export-debug "Android" artifacts/SYNCRO-Android-debug.apk
+          test -s artifacts/SYNCRO-Android-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SYNCRO-Android-APK
+          path: artifacts/SYNCRO-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/SYNCRO-Android-debug.apk
+          generate_release_notes: true
