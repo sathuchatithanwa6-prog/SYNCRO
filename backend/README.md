@@ -1,22 +1,24 @@
-# SYNCRO free backend setup
+# SYNCRO backend
 
-SYNCRO's planned social and cloud-save backend uses Supabase Free. GitHub Actions builds are used for Android releases; no paid game server is required for the initial account, friend-request, and cloud-save APIs.
+SYNCRO currently uses the existing Supabase project configured in `scripts/auth_screen.gd`. Its social and cloud-save tables use the `syncro_` prefix so they remain separate from unrelated application data in the shared project.
 
-## Required project
+## Installed schema
 
-Create a **dedicated Supabase project for SYNCRO** on the Free plan. Do not apply the migration to an unrelated project. Keep the project URL and publishable key in the app's public configuration; never place a service-role or secret key in the Android app.
+- `syncro_profiles`: username and public display name; authenticated users can search profiles.
+- `syncro_friend_requests`: pending, accepted, and declined requests, readable only by the two participants.
+- `syncro_world_saves`: private per-user JSON world saves.
+- Row Level Security is enabled on all three tables.
+- A database trigger creates a SYNCRO profile when a new Supabase Auth user is created.
 
-## Database migration
+## Client integration
 
-Apply the SQL in `supabase/migrations/202612210001_syncro_social_and_worlds.sql` to the dedicated project.
+The Godot autoload `SyncroBackend` sends authenticated requests using the current user's access token:
+- Search a profile by exact username.
+- Send a friend request and accept or decline received requests.
+- Save and load the current Farm Life state.
 
-It creates:
-- `syncro_profiles`: searchable usernames and public display names.
-- `syncro_friend_requests`: pending, accepted, and declined friend requests.
-- `syncro_world_saves`: private per-user world JSON saves.
+The Android client contains only the Supabase project URL and publishable key. Never place a service-role or secret key in the game client.
 
-Every table has Row Level Security enabled. Profile updates and world saves are restricted to their owner. Friend requests can be read only by the sender or receiver; only the receiver can accept or decline a pending request.
+## Current limits
 
-## Not yet connected
-
-The current Android client still needs the dedicated project's URL and publishable key before friend search, requests, and cloud saves can be enabled. Existing authentication currently points to a different Supabase project, so this migration must not be applied there without confirming it is the SYNCRO backend.
+Cloud Save currently stores the starter Farm Life state only. The friend interface is request-based; a full friends list, remove/block controls, notifications, and online presence are not implemented. Validate the flows using two separate accounts and physical Android devices before public release.
