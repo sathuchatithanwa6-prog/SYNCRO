@@ -21,6 +21,7 @@ var low_performance_mode := false
 var configured_frame_cap := 60
 
 func _ready() -> void:
+	_setup_inputs()
 	# Require a real Supabase account before entering the game world.
 	var auth_layer := CanvasLayer.new()
 	auth_layer.name = "AuthenticationLayer"
@@ -36,7 +37,6 @@ func _ready() -> void:
 	GameState.set_meta("auth_refresh_token", str(auth_result.get("refresh_token", "")))
 	auth_layer.queue_free()
 	_configure_device_performance()
-	_setup_inputs()
 	_setup_environment()
 	GameState.farm_status_changed.connect(_set_status)
 	player.visible = true
