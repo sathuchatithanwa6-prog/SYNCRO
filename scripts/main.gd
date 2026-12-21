@@ -324,11 +324,18 @@ func _set_status(message: String) -> void:
 		status_label.text = message
 
 func _show_settings() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "SYNCRO"
-	dialog.dialog_text = "SYNCRO Farm Life"
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "ตั้งค่า SYNCRO"
+	dialog.dialog_text = "ต้องการออกจากระบบบัญชีนี้หรือไม่?"
+	dialog.ok_button_text = "ออกจากระบบ"
+	dialog.cancel_button_text = "ยกเลิก"
+	dialog.confirmed.connect(_logout)
 	add_child(dialog)
 	dialog.popup_centered()
+
+func _logout() -> void:
+	preload("res://scripts/auth_screen.gd").clear_saved_session()
+	get_tree().reload_current_scene()
 
 func _host_game() -> void:
 	if multiplayer.has_multiplayer_peer():
