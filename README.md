@@ -31,3 +31,15 @@ This is a playable foundation, not a finished Roblox-scale online game.
 4. Creator tools for building and publishing worlds.
 5. Signed manifest + versioned content packs for in-game updates.
 6. Language packs downloadable from the update service.
+
+
+## Game discovery home screen
+
+The app now opens on a Roblox-inspired game discovery screen before entering the 3D world.
+
+- Experience cards show a title, genre, status, and a details button.
+- Selecting "อ่านรายละเอียด" opens an information panel with a description and play status.
+- "SYNCRO Farm Life" is currently the only playable starter experience and opens the existing farming world.
+- "SYNCRO Open World" and "Creator Island" are displayed as upcoming experiences; their Play buttons remain disabled until those modes are implemented.
+
+This is a native Godot UI prototype. The cards currently use generated color panels rather than uploaded game artwork, and the experience list is currently defined in `scripts/home_menu.gd`.
