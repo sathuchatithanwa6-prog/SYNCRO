@@ -1,0 +1,177 @@
+extends Control
+
+signal authenticated(user: Dictionary, access_token: String)
+
+const SUPABASE_URL := "https://ornbzyefxrhjlczgdked.supabase.co"
+const SUPABASE_KEY := "sb_publishable_QVkBBZmsIiuSa8BqAXr1Kw_YAe7kDeQ"
+
+var mode := "welcome"
+var status_label: Label
+var username_input: LineEdit
+var email_input: LineEdit
+var phone_input: LineEdit
+var password_input: LineEdit
+var identifier_input: LineEdit
+var request_node: HTTPRequest
+var busy := false
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build()
+	_show_mode("welcome")
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color("#101827")
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(320, 0)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#1b2738")
+	style.set_corner_radius_all(22)
+	style.content_margin_left = 24
+	style.content_margin_right = 24
+	style.content_margin_top = 24
+	style.content_margin_bottom = 24
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 480)
+	panel.add_child(scroll)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	scroll.add_child(stack)
+	var logo := Label.new()
+	logo.text = "SYNCRO"
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	logo.add_theme_font_size_override("font_size", 32)
+	logo.add_theme_color_override("font_color", Color("#ffffff"))
+	stack.add_child(logo)
+	var subtitle := Label.new()
+	subtitle.text = "โลกของคุณ เริ่มต้นได้ที่นี่"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_color_override("font_color", Color("#aebbd0"))
+	stack.add_child(subtitle)
+	username_input = _field("ชื่อผู้ใช้", stack)
+	email_input = _field("อีเมล (ถ้ามี)", stack)
+	phone_input = _field("เบอร์โทรศัพท์พร้อมรหัสประเทศ (ถ้ามี)", stack)
+	identifier_input = _field("อีเมลหรือเบอร์โทรศัพท์", stack)
+	password_input = _field("รหัสผ่าน", stack)
+	password_input.secret = true
+	status_label = Label.new()
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.add_theme_color_override("font_color", Color("#f2c879"))
+	stack.add_child(status_label)
+	var signup := _button("สมัครสมาชิก", stack)
+	signup.pressed.connect(func(): _show_mode("signup"))
+	var login := _button("เข้าสู่ระบบ", stack)
+	login.pressed.connect(func(): _show_mode("login"))
+	var submit := _button("ดำเนินการต่อ", stack, true)
+	submit.pressed.connect(_submit)
+	var back := _button("กลับ", stack)
+	back.pressed.connect(func(): _show_mode("welcome"))
+	request_node = HTTPRequest.new()
+	request_node.timeout = 20
+	add_child(request_node)
+
+func _field(hint: String, parent: VBoxContainer) -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text = hint
+	field.custom_minimum_size.y = 48
+	field.add_theme_font_size_override("font_size", 15)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#26364b")
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	field.add_theme_stylebox_override("normal", style)
+	field.add_theme_color_override("font_color", Color.WHITE)
+	field.add_theme_color_override("font_placeholder_color", Color("#a4b2c5"))
+	parent.add_child(field)
+	return field
+
+func _button(caption: String, parent: VBoxContainer, primary := false) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size.y = 48
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#426cf5") if primary else Color("#304158")
+	style.set_corner_radius_all(11)
+	button.add_theme_stylebox_override("normal", style)
+	parent.add_child(button)
+	return button
+
+func _show_mode(next_mode: String) -> void:
+	mode = next_mode
+	username_input.visible = mode == "signup"
+	email_input.visible = mode == "signup"
+	phone_input.visible = mode == "signup"
+	identifier_input.visible = mode == "login"
+	password_input.visible = mode != "welcome"
+	status_label.text = "เลือกสมัครสมาชิกหรือเข้าสู่ระบบ" if mode == "welcome" else ("กรอกชื่อผู้ใช้ และอีเมลหรือเบอร์โทรศัพท์อย่างน้อยหนึ่งอย่าง" if mode == "signup" else "ใช้ Email หรือเบอร์โทรศัพท์ที่ลงทะเบียนไว้")
+	for child in get_child(1).get_child(0).get_child(0).get_children():
+		if child is Button:
+			child.visible = (child.text == "สมัครสมาชิก" or child.text == "เข้าสู่ระบบ") if mode == "welcome" else (child.text == "ดำเนินการต่อ" or child.text == "กลับ")
+
+func _submit() -> void:
+	if busy:
+		return
+	var payload := {}
+	var endpoint := ""
+	if mode == "signup":
+		var email := email_input.text.strip_edges()
+		var phone := phone_input.text.strip_edges()
+		var username := username_input.text.strip_edges()
+		if username.length() < 3 or password_input.text.length() < 8 or (email.is_empty() and phone.is_empty()):
+			status_label.text = "กรุณากรอกชื่อผู้ใช้ (อย่างน้อย 3 ตัว), รหัสผ่าน 8 ตัวขึ้นไป และอีเมลหรือเบอร์โทรศัพท์อย่างน้อยหนึ่งอย่าง"
+			return
+		if not email.is_empty():
+			payload = {"email": email, "password": password_input.text, "data": {"username": username, "display_name": username, "recovery_phone": phone}}
+		else:
+			payload = {"phone": phone, "password": password_input.text, "data": {"username": username, "display_name": username}}
+		endpoint = "/auth/v1/signup"
+	else:
+		var identifier := identifier_input.text.strip_edges()
+		if identifier.is_empty() or password_input.text.is_empty():
+			status_label.text = "กรุณากรอกอีเมลหรือเบอร์โทรศัพท์และรหัสผ่าน"
+			return
+		payload = {"password": password_input.text}
+		if identifier.contains("@"):
+			payload["email"] = identifier
+		else:
+			payload["phone"] = identifier
+		endpoint = "/auth/v1/token?grant_type=password"
+	busy = true
+	status_label.text = "กำลังเชื่อมต่อบัญชี..."
+	var headers := PackedStringArray(["Content-Type: application/json", "apikey: " + SUPABASE_KEY])
+	var error := request_node.request(SUPABASE_URL + endpoint, headers, HTTPClient.METHOD_POST, JSON.stringify(payload))
+	if error != OK:
+		busy = false
+		status_label.text = "เชื่อมต่อไม่ได้: " + error_string(error)
+		return
+	var response = await request_node.request_completed
+	busy = false
+	var body_text: String = response[3].get_string_from_utf8()
+	var parsed = JSON.parse_string(body_text)
+	if response[1] < 200 or response[1] >= 300:
+		var message := "ดำเนินการไม่สำเร็จ"
+		if parsed is Dictionary:
+			message = str(parsed.get("msg", parsed.get("message", parsed.get("error_description", parsed.get("error", message)))))
+		status_label.text = message
+		return
+	if parsed is Dictionary and parsed.has("access_token"):
+		authenticated.emit(parsed.get("user", {}), str(parsed["access_token"]))
+		queue_free()
+	elif mode == "signup":
+		status_label.text = "สมัครเรียบร้อย หากระบบขอการยืนยัน ให้ตรวจสอบอีเมลหรือ SMS ก่อนเข้าสู่ระบบ"
+	else:
+		status_label.text = "เข้าสู่ระบบสำเร็จ แต่ไม่พบ session กรุณาลองใหม่"
+
