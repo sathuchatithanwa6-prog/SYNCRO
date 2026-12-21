@@ -47,7 +47,7 @@ func send_friend_request(receiver_id: String) -> Dictionary:
 	return await _call(HTTPClient.METHOD_POST, "/rest/v1/syncro_friend_requests", {"receiver_id": receiver_id}, "return=representation")
 
 func incoming_requests() -> Dictionary:
-	return await _call(HTTPClient.METHOD_GET, "/rest/v1/syncro_friend_requests?select=id,sender_id,status,created_at&status=eq.pending&order=created_at.desc")
+	return await _call(HTTPClient.METHOD_GET, "/rest/v1/syncro_friend_requests?select=id,sender_id,receiver_id,status,created_at&status=eq.pending&order=created_at.desc")
 
 func respond_friend_request(request_id: String, accepted: bool) -> Dictionary:
 	return await _call(HTTPClient.METHOD_PATCH, "/rest/v1/syncro_friend_requests?id=eq." + request_id.uri_encode() + "&status=eq.pending", {"status": "accepted" if accepted else "declined", "updated_at": Time.get_datetime_string_from_system(true)}, "return=representation")
