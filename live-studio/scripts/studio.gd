@@ -226,6 +226,7 @@ func _add_object(kind: String) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _make_mesh(kind)
 	node.name = kind.capitalize() + "_" + str(map_objects.size()+1)
+	node.set_meta("syncro_type", kind)
 	node.position = _default_position(kind)
 	if kind == "plane":
 		(node.mesh as PlaneMesh).size = Vector2(24,24)
@@ -281,6 +282,7 @@ func _duplicate_selected() -> void:
 	if not is_instance_valid(selected): return
 	var copy := selected.duplicate() as MeshInstance3D
 	copy.name = selected.name + "_Copy"
+	copy.set_meta("syncro_type", str(selected.get_meta("syncro_type","box")))
 	copy.position += Vector3(1.5,0,1.5)
 	world_root.add_child(copy)
 	map_objects.append(_serialize(copy))
@@ -343,7 +345,9 @@ func _load_map(file_name: String) -> void:
 	if not data is Dictionary or not data.get("objects") is Array:
 		status_label.text = "Invalid map file"; return
 	_new_map()
-	for node in _get_mesh_nodes(): node.queue_free()
+	for node in _get_mesh_nodes():
+		world_root.remove_child(node)
+		node.free()
 	map_objects.clear()
 	for item in data.objects:
 		if item is Dictionary: _create_from_data(item)
@@ -355,6 +359,7 @@ func _create_from_data(data: Dictionary) -> MeshInstance3D:
 	var kind := str(data.get("type","box"))
 	var node := MeshInstance3D.new()
 	node.name = str(data.get("name",kind))
+	node.set_meta("syncro_type", kind)
 	node.mesh = _make_mesh(kind)
 	node.position = _vec(data.get("position",[0,0,0]))
 	node.rotation_degrees = _vec(data.get("rotation",[0,0,0]))
