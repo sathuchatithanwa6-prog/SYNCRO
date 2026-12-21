@@ -67,3 +67,8 @@ These are custom vector assets created for SYNCRO, so they can be recolored and 
 - Android remains responsible for confirming and installing APK updates. The game does not bypass Android's package installer or silently replace itself.
 - Content-only patch delivery is not implemented yet. This release checker updates the app package, not downloaded game-world content.
 - Publish releases with semantic version tags such as `v0.1.1` and attach the signed APK as a `.apk` release asset.
+
+
+## Android build automation
+
+GitHub Actions builds the Android APK on pushes to `main` and version tags (`v*`). Open the repository Actions tab to view the build and download the `SYNCRO-Android-APK` artifact. Version-tag builds attach the APK to the matching GitHub Release.
