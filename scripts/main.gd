@@ -21,6 +21,8 @@ func _ready() -> void:
 	var home := preload("res://scripts/home_menu.gd").new()
 	$CanvasLayer.add_child(home)
 	home.play_game.connect(_enter_game)
+	var updater := preload("res://scripts/update_manager.gd").new()
+	$CanvasLayer.add_child(updater)
 
 func _process(delta: float) -> void:
 	if in_game and GameState.planted and crop_stage < 3:
