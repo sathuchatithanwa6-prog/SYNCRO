@@ -1,5 +1,8 @@
 extends Node3D
 
+const PORT := 24560
+const MAX_PLAYERS := 16
+
 @onready var status_label: Label = $CanvasLayer/HUD/Status
 @onready var hud: Control = $CanvasLayer/HUD
 @onready var player: CharacterBody3D = $Player
@@ -8,33 +11,43 @@ var crop_visual: MeshInstance3D
 var crop_stage := 0
 var crop_timer := 0.0
 var coins_label: Label
-var in_game := false
 var touch_joystick: Control
+var network_label: Label
+var remote_players: Dictionary = {}
+var last_network_send := 0.0
+var multiplayer_dialog: AcceptDialog
 
 func _ready() -> void:
 	_setup_inputs()
 	_setup_environment()
 	GameState.farm_status_changed.connect(_set_status)
-	_set_status(GameState.tr_game("empty"))
-	player.visible = false
-	hud.visible = false
-	var home := preload("res://scripts/home_menu.gd").new()
-	$CanvasLayer.add_child(home)
-	home.play_game.connect(_enter_game)
-	var updater := preload("res://scripts/update_manager.gd").new()
-	home.add_child(updater)
+	_set_status("ยินดีต้อนรับสู่ SYNCRO Farm Life")
+	player.visible = true
+	hud.visible = true
+	_build_game_hud()
+	_build_network_controls()
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected_to_server)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	get_viewport().size_changed.connect(_layout_hud)
 
 func _process(delta: float) -> void:
-	if in_game and GameState.planted and crop_stage < 3:
+	if GameState.planted and crop_stage < 3:
 		crop_timer += delta
 		if crop_timer >= 8.0:
 			crop_timer = 0.0
 			crop_stage += 1
 			_update_crop_visual()
-			if crop_stage == 3:
-				_set_status("พืชโตเต็มที่แล้ว! กด E เพื่อเก็บเกี่ยว")
-			else:
-				_set_status("พืชกำลังเติบโต: " + str(crop_stage) + "/3")
+			_set_status("พืชพร้อมเก็บเกี่ยวแล้ว" if crop_stage == 3 else "พืชกำลังเติบโต: " + str(crop_stage) + "/3")
+	last_network_send += delta
+	if multiplayer.has_multiplayer_peer() and last_network_send >= 0.08:
+		last_network_send = 0.0
+		if multiplayer.is_server():
+			_relay_position.rpc(1, player.global_position, player.camera_yaw)
+		else:
+			_submit_position.rpc_id(1, player.global_position, player.camera_yaw)
 
 func _setup_environment() -> void:
 	var env_node := $WorldEnvironment
@@ -47,23 +60,36 @@ func _setup_environment() -> void:
 	env.ambient_light_energy = 0.8
 	env_node.environment = env
 
-func _enter_game() -> void:
-	in_game = true
-	player.visible = true
-	hud.visible = true
-	for child in $CanvasLayer.get_children():
-		if child is Control and child != hud:
-			child.queue_free()
-	_build_game_hud()
-
 func _build_game_hud() -> void:
 	var top := HBoxContainer.new()
-	top.position = Vector2(22, 18)
-	top.add_theme_constant_override("separation", 12)
+	top.name = "TopBar"
+	top.anchor_right = 1.0
+	top.offset_left = 18
+	top.offset_top = 16
+	top.offset_right = -18
+	top.offset_bottom = 58
+	top.add_theme_constant_override("separation", 10)
 	hud.add_child(top)
-	coins_label = Label.new()
-	coins_label.add_theme_font_size_override("font_size", 20)
-	top.add_child(coins_label)
+
+	var title := Label.new()
+	title.text = "SYNCRO"
+	title.add_theme_font_size_override("font_size", 22)
+	top.add_child(title)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer)
+
+	network_label = Label.new()
+	network_label.text = "ออฟไลน์"
+	network_label.add_theme_font_size_override("font_size", 14)
+	top.add_child(network_label)
+
+	var coins := Label.new()
+	coins.name = "Coins"
+	coins.add_theme_font_size_override("font_size", 18)
+	top.add_child(coins)
+	coins_label = coins
 	_update_coins()
 
 	var interact := Button.new()
@@ -97,7 +123,7 @@ func _build_game_hud() -> void:
 
 	var joystick := preload("res://scripts/touch_joystick.gd").new()
 	joystick.name = "TouchJoystick"
-	joystick.custom_minimum_size = Vector2(150,150)
+	joystick.custom_minimum_size = Vector2(150, 150)
 	joystick.anchor_left = 0.0
 	joystick.anchor_right = 0.0
 	joystick.anchor_top = 1.0
@@ -109,6 +135,48 @@ func _build_game_hud() -> void:
 	joystick.direction_changed.connect(_on_joystick_direction)
 	hud.add_child(joystick)
 	touch_joystick = joystick
+
+	var status := Label.new()
+	status.name = "FarmStatus"
+	status.anchor_left = 0.5
+	status.anchor_right = 0.5
+	status.offset_left = -190
+	status.offset_right = 190
+	status.offset_top = 70
+	status.offset_bottom = 104
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status.add_theme_font_size_override("font_size", 16)
+	hud.add_child(status)
+	status_label = status
+
+func _build_network_controls() -> void:
+	var row := HBoxContainer.new()
+	row.name = "NetworkControls"
+	row.anchor_left = 0.0
+	row.anchor_top = 0.0
+	row.offset_left = 18
+	row.offset_top = 68
+	row.offset_right = 270
+	row.offset_bottom = 112
+	row.add_theme_constant_override("separation", 8)
+	hud.add_child(row)
+
+	var host := Button.new()
+	host.text = "สร้างห้อง"
+	host.custom_minimum_size = Vector2(112, 42)
+	host.pressed.connect(_host_game)
+	row.add_child(host)
+
+	var join := Button.new()
+	join.text = "เข้าร่วมห้อง"
+	join.custom_minimum_size = Vector2(112, 42)
+	join.pressed.connect(_show_join_dialog)
+	row.add_child(join)
+
+func _layout_hud() -> void:
+	if is_instance_valid(touch_joystick):
+		touch_joystick.offset_top = -174
+		touch_joystick.offset_bottom = -24
 
 func _on_joystick_direction(direction: Vector2) -> void:
 	_set_action("move_left", direction.x < -0.25)
@@ -123,8 +191,6 @@ func _set_action(action: String, pressed: bool) -> void:
 		Input.action_release(action)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not in_game:
-		return
 	if event.is_action_pressed("interact"):
 		_interact_farm()
 	elif event.is_action_pressed("settings"):
@@ -165,24 +231,123 @@ func _update_crop_visual() -> void:
 	if not is_instance_valid(crop_visual):
 		return
 	var sizes := [0.65, 1.0, 1.45]
-	crop_visual.scale = Vector3.ONE * sizes[crop_stage-1]
+	crop_visual.scale = Vector3.ONE * sizes[crop_stage - 1]
 	var material := StandardMaterial3D.new()
-	material.albedo_color = [Color("#75b94f"),Color("#4b9e48"),Color("#e2bd50")][crop_stage-1]
+	material.albedo_color = [Color("#75b94f"), Color("#4b9e48"), Color("#e2bd50")][crop_stage - 1]
 	crop_visual.material_override = material
 
 func _update_coins() -> void:
 	if is_instance_valid(coins_label):
-		coins_label.text = "🪙 " + str(GameState.coins)
+		coins_label.text = "Coins: " + str(GameState.coins)
 
 func _set_status(message: String) -> void:
-	status_label.text = message
+	if is_instance_valid(status_label):
+		status_label.text = message
 
 func _show_settings() -> void:
 	var dialog := AcceptDialog.new()
-	dialog.title = "SYNCRO Settings"
+	dialog.title = "SYNCRO"
 	dialog.dialog_text = "SYNCRO Farm Life"
 	add_child(dialog)
 	dialog.popup_centered()
+
+func _host_game() -> void:
+	if multiplayer.has_multiplayer_peer():
+		_set_status("คุณอยู่ในห้องแล้ว")
+		return
+	var peer := ENetMultiplayerPeer.new()
+	var error := peer.create_server(PORT, MAX_PLAYERS)
+	if error != OK:
+		_set_status("สร้างห้องไม่สำเร็จ: " + error_string(error))
+		return
+	multiplayer.multiplayer_peer = peer
+	network_label.text = "ห้องของคุณ · พอร์ต " + str(PORT)
+	_set_status("สร้างห้องแล้ว แชร์ IP และพอร์ต " + str(PORT) + " ให้เพื่อน")
+
+func _show_join_dialog() -> void:
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "เข้าร่วมห้อง SYNCRO"
+	dialog.dialog_text = "ใส่ IP หรือโดเมนของเครื่องที่เปิดห้อง (พอร์ต " + str(PORT) + ")"
+	var input := LineEdit.new()
+	input.placeholder_text = "เช่น 203.0.113.10"
+	input.custom_minimum_size.x = 280
+	dialog.add_child(input)
+	dialog.confirmed.connect(_join_game.bind(input))
+	add_child(dialog)
+	dialog.popup_centered()
+
+func _join_game(input: LineEdit) -> void:
+	var address := input.text.strip_edges()
+	if address.is_empty():
+		_set_status("กรุณาใส่ IP หรือโดเมน")
+		return
+	var peer := ENetMultiplayerPeer.new()
+	var error := peer.create_client(address, PORT)
+	if error != OK:
+		_set_status("เชื่อมต่อไม่สำเร็จ: " + error_string(error))
+		return
+	multiplayer.multiplayer_peer = peer
+	network_label.text = "กำลังเชื่อมต่อ..."
+	_set_status("กำลังเชื่อมต่อห้อง " + address)
+
+func _on_connected_to_server() -> void:
+	network_label.text = "ออนไลน์"
+	_set_status("เชื่อมต่อห้องสำเร็จ")
+
+func _on_connection_failed() -> void:
+	multiplayer.multiplayer_peer = null
+	network_label.text = "ออฟไลน์"
+	_set_status("เชื่อมต่อไม่สำเร็จ ตรวจสอบ IP และพอร์ต")
+
+func _on_server_disconnected() -> void:
+	_clear_remote_players()
+	network_label.text = "ออฟไลน์"
+	_set_status("การเชื่อมต่อกับห้องสิ้นสุดลง")
+
+func _on_peer_connected(peer_id: int) -> void:
+	_spawn_remote_player(peer_id)
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	if remote_players.has(peer_id):
+		remote_players[peer_id].queue_free()
+		remote_players.erase(peer_id)
+
+func _spawn_remote_player(peer_id: int) -> void:
+	if remote_players.has(peer_id):
+		return
+	var avatar := MeshInstance3D.new()
+	avatar.name = "RemotePlayer_" + str(peer_id)
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.38
+	mesh.height = 1.7
+	avatar.mesh = mesh
+	avatar.position = Vector3(float(peer_id % 3) * 1.5, 0.85, -3.0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#4e91e8")
+	avatar.material_override = mat
+	add_child(avatar)
+	remote_players[peer_id] = avatar
+
+func _clear_remote_players() -> void:
+	for avatar in remote_players.values():
+		if is_instance_valid(avatar):
+			avatar.queue_free()
+	remote_players.clear()
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _submit_position(position: Vector3, yaw: float) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	_relay_position.rpc(sender, position, yaw)
+
+@rpc("authority", "call_remote", "unreliable")
+func _relay_position(peer_id: int, position: Vector3, yaw: float) -> void:
+	if not remote_players.has(peer_id):
+		_spawn_remote_player(peer_id)
+	var avatar: MeshInstance3D = remote_players[peer_id]
+	avatar.position = position
+	avatar.rotation.y = yaw
 
 func _setup_inputs() -> void:
 	_add_key("move_left", KEY_A)
