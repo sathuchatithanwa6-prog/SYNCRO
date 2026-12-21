@@ -21,7 +21,7 @@ A starter project for an Android-first open-world farming sandbox.
 This is a playable foundation, not a finished Roblox-scale online game.
 - Multiplayer server and world persistence are not connected yet.
 - Android touch controls and Android export signing still need implementation.
-- The in-game content patcher is not connected to a live update server yet.
+- The in-game version checker reads the latest GitHub Release and displays its notes; APK installation is handed off to Android.
 - Downloadable content can be updated without replacing the APK; native code, engine, or permission changes may still require an APK update.
 
 ## Planned next systems
@@ -56,3 +56,14 @@ The game discovery screen now uses original project-owned SVG artwork rather tha
 - `assets/icons/home.svg`, `discover.svg`, `library.svg`, `settings.svg`, and `play.svg`
 
 These are custom vector assets created for SYNCRO, so they can be recolored and refined as the game's visual identity develops. They are not third-party stock images. The current game cards and details panel load their matching SVG cover directly.
+
+
+## In-game update system
+
+- The home screen checks the latest published GitHub Release when the game starts.
+- The "ตรวจสอบอัปเดต" button allows a manual check.
+- The update dialog displays the installed version, latest version, and release notes.
+- If the Release contains an APK asset, the update action opens that APK download URL; otherwise it opens the Release page.
+- Android remains responsible for confirming and installing APK updates. The game does not bypass Android's package installer or silently replace itself.
+- Content-only patch delivery is not implemented yet. This release checker updates the app package, not downloaded game-world content.
+- Publish releases with semantic version tags such as `v0.1.1` and attach the signed APK as a `.apk` release asset.
