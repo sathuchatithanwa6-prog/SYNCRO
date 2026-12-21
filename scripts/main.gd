@@ -30,8 +30,9 @@ func _ready() -> void:
 	auth_layer.add_child(auth_screen)
 	hud.visible = false
 	var auth_result = await auth_screen.authenticated
-	GameState.set_meta("auth_user", auth_result[0])
-	GameState.set_meta("auth_access_token", auth_result[1])
+	GameState.set_meta("auth_user", auth_result.get("user", {}))
+	GameState.set_meta("auth_access_token", str(auth_result.get("access_token", "")))
+	GameState.set_meta("auth_refresh_token", str(auth_result.get("refresh_token", "")))
 	auth_layer.queue_free()
 	_configure_device_performance()
 	_setup_inputs()
