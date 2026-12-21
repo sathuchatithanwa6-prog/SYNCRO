@@ -3,7 +3,7 @@ extends Node3D
 const PORT := 24560
 const MAX_PLAYERS := 16
 
-@onready var status_label: Label = $CanvasLayer/HUD/Status
+var status_label: Label
 @onready var hud: Control = $CanvasLayer/HUD
 @onready var player: CharacterBody3D = $Player
 
@@ -21,10 +21,11 @@ func _ready() -> void:
 	_setup_inputs()
 	_setup_environment()
 	GameState.farm_status_changed.connect(_set_status)
-	_set_status("ยินดีต้อนรับสู่ SYNCRO Farm Life")
 	player.visible = true
 	hud.visible = true
 	_build_game_hud()
+	_set_status("ยินดีต้อนรับสู่ SYNCRO Farm Life")
+	await _show_loading_screen()
 	_build_network_controls()
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -59,6 +60,44 @@ func _setup_environment() -> void:
 	env.ambient_light_color = Color("#b9cce0")
 	env.ambient_light_energy = 0.8
 	env_node.environment = env
+
+func _show_loading_screen() -> void:
+	hud.visible = false
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	var background := ColorRect.new()
+	background.color = Color("#101722")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(background)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+	var stack := VBoxContainer.new()
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", 16)
+	center.add_child(stack)
+	var title := Label.new()
+	title.text = "SYNCRO"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	stack.add_child(title)
+	var message := Label.new()
+	message.text = "กำลังเตรียมโลกของคุณ..."
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.add_theme_font_size_override("font_size", 16)
+	message.add_theme_color_override("font_color", Color("#c5d1df"))
+	stack.add_child(message)
+	var progress := ProgressBar.new()
+	progress.custom_minimum_size = Vector2(240, 12)
+	progress.show_percentage = false
+	stack.add_child(progress)
+	var tween := create_tween()
+	tween.tween_property(progress, "value", 100.0, 0.9)
+	await tween.finished
+	layer.queue_free()
+	hud.visible = true
 
 func _build_game_hud() -> void:
 	var top := HBoxContainer.new()
@@ -137,7 +176,7 @@ func _build_game_hud() -> void:
 	touch_joystick = joystick
 
 	var status := Label.new()
-	status.name = "FarmStatus"
+	status.name = "Status"
 	status.anchor_left = 0.5
 	status.anchor_right = 0.5
 	status.offset_left = -190
