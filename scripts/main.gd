@@ -257,23 +257,32 @@ func _build_network_controls() -> void:
 	join.pressed.connect(_show_join_dialog)
 	row.add_child(join)
 
+	var cloud_row := HBoxContainer.new()
+	cloud_row.name = "CloudAndFriendsControls"
+	cloud_row.offset_left = 18
+	cloud_row.offset_top = 118
+	cloud_row.offset_right = 330
+	cloud_row.offset_bottom = 162
+	cloud_row.add_theme_constant_override("separation", 8)
+	hud.add_child(cloud_row)
+
 	var friends := Button.new()
 	friends.text = "เพื่อน"
 	friends.custom_minimum_size = Vector2(86, 42)
 	friends.pressed.connect(_open_social_dialog)
-	row.add_child(friends)
+	cloud_row.add_child(friends)
 
 	var cloud_save := Button.new()
 	cloud_save.text = "Cloud Save"
 	cloud_save.custom_minimum_size = Vector2(112, 42)
 	cloud_save.pressed.connect(_save_cloud_world)
-	row.add_child(cloud_save)
+	cloud_row.add_child(cloud_save)
 
 	var cloud_load := Button.new()
 	cloud_load.text = "โหลดโลก"
 	cloud_load.custom_minimum_size = Vector2(92, 42)
 	cloud_load.pressed.connect(_load_cloud_world)
-	row.add_child(cloud_load)
+	cloud_row.add_child(cloud_load)
 
 
 func _open_social_dialog() -> void:
