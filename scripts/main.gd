@@ -18,6 +18,7 @@ var last_network_send := 0.0
 var multiplayer_dialog: AcceptDialog
 var performance_sample_time := 0.0
 var low_performance_mode := false
+var configured_frame_cap := 60
 
 func _ready() -> void:
 	# Require a real Supabase account before entering the game world.
@@ -73,14 +74,18 @@ func _process(delta: float) -> void:
 
 
 func _configure_device_performance() -> void:
-	# Keep a predictable frame cap on mobile; lower-core devices start conservatively.
-	Engine.max_fps = 30 if OS.get_processor_count() <= 4 else 60
+	# Respect the user's saved video preference; otherwise use a conservative device default.
+	var config := ConfigFile.new()
+	config.load("user://syncro_settings.cfg")
+	var default_cap := 30 if OS.get_processor_count() <= 4 else 60
+	configured_frame_cap = clampi(int(config.get_value("video", "max_fps", default_cap)), 30, 60)
+	Engine.max_fps = configured_frame_cap
 	Engine.physics_ticks_per_second = 60
 	if OS.has_feature("mobile"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 
 func _adjust_frame_limit() -> void:
-	if not OS.has_feature("mobile"):
+	if not OS.has_feature("mobile") or configured_frame_cap <= 30:
 		return
 	var current_fps := Engine.get_frames_per_second()
 	if current_fps < 28 and not low_performance_mode:
