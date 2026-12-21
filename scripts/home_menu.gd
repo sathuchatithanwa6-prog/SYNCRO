@@ -4,6 +4,10 @@ signal play_game
 
 var detail_layer: Control
 var selected_game: Dictionary = {}
+var search_results: VBoxContainer
+var search_dialog: AcceptDialog
+
+const SETTINGS_PATH := "user://syncro_settings.cfg"
 
 const GAMES := [
 	{
@@ -325,10 +329,84 @@ func _close_details() -> void:
 		detail_layer = null
 
 func _show_search() -> void:
-	_show_notice("ค้นหาเกม", "ขณะนี้มี SYNCRO Farm Life เปิดให้เล่น และเกมอื่นกำลังพัฒนา")
+	if is_instance_valid(search_dialog):
+		search_dialog.popup_centered()
+		return
+	search_dialog = AcceptDialog.new()
+	search_dialog.title = "ค้นหาเกมใน SYNCRO"
+	search_dialog.min_size = Vector2i(340, 420)
+	add_child(search_dialog)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	search_dialog.add_child(content)
+	var input := LineEdit.new()
+	input.placeholder_text = "พิมพ์ชื่อเกมหรือประเภทเกม"
+	input.custom_minimum_size.y = 44
+	content.add_child(input)
+	search_results = VBoxContainer.new()
+	search_results.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(search_results)
+	input.text_changed.connect(_populate_search_results.bind(search_results))
+	_populate_search_results("", search_results)
+	search_dialog.confirmed.connect(func(): search_dialog.queue_free(); search_dialog = null)
+	search_dialog.popup_centered()
+
+func _populate_search_results(query: String, container: VBoxContainer) -> void:
+	for child in container.get_children():
+		child.queue_free()
+	var normalized := query.strip_edges().to_lower()
+	var matches := 0
+	for game in GAMES:
+		var searchable := (str(game["title"]) + " " + str(game["genre"]) + " " + str(game["description"])).to_lower()
+		if normalized.is_empty() or searchable.contains(normalized):
+			var result := Button.new()
+			result.text = str(game["title"]) + "  ·  " + str(game["status"])
+			result.custom_minimum_size.y = 46
+			result.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			result.pressed.connect(_open_search_result.bind(game))
+			container.add_child(result)
+			matches += 1
+	if matches == 0:
+		var empty := Label.new()
+		empty.text = "ไม่พบเกมที่ตรงกับคำค้นหา"
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		container.add_child(empty)
+
+func _open_search_result(game: Dictionary) -> void:
+	if is_instance_valid(search_dialog):
+		search_dialog.hide()
+	_show_details(game)
 
 func _show_settings() -> void:
-	_show_notice("SYNCRO", "การตั้งค่าเกมและบัญชีจะเพิ่มในรุ่นถัดไป")
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	var current_cap := int(config.get_value("video", "max_fps", 60))
+	var dialog := AcceptDialog.new()
+	dialog.title = "การตั้งค่า SYNCRO"
+	dialog.min_size = Vector2i(330, 210)
+	add_child(dialog)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	dialog.add_child(content)
+	var description := _label("ขีดจำกัดเฟรมเรต", 16, Color("#202124"), true)
+	content.add_child(description)
+	var choice := OptionButton.new()
+	choice.add_item("ประหยัดพลังงาน · 30 FPS", 30)
+	choice.add_item("ลื่นไหล · 60 FPS", 60)
+	choice.select(0 if current_cap <= 30 else 1)
+	content.add_child(choice)
+	var status := _label("การตั้งค่าจะถูกบันทึกและใช้กับเกมเมื่อเข้าเล่น", 12, Color("#6b7280"))
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(status)
+	choice.item_selected.connect(func(index: int):
+		var cap := int(choice.get_item_id(index))
+		var save_config := ConfigFile.new()
+		save_config.load(SETTINGS_PATH)
+		save_config.set_value("video", "max_fps", cap)
+		var error := save_config.save(SETTINGS_PATH)
+		status.text = "บันทึกแล้ว" if error == OK else "บันทึกไม่สำเร็จ: " + error_string(error)
+	)
+	dialog.popup_centered()
 
 func _check_updates() -> void:
 	var updater := get_node_or_null("UpdateManager")
