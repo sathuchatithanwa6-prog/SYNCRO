@@ -1,18 +1,29 @@
 # SYNCRO Live-Studio
 
-SYNCRO Live-Studio is a separate Android-first **3D map creation app** for building worlds intended for SYNCRO games.
+SYNCRO Live-Studio is a standalone 3D world and model-building editor for SYNCRO projects.
 
-## Implemented starter map-editor features
-- 3D map viewport with orbit camera controls (drag to rotate, zoom buttons and mouse wheel).
-- Add basic map objects: ground, trees, buildings, blocks, and player spawn markers.
-- Name and save maps as `.syncromap` JSON files in the app's private storage.
-- List and reopen saved maps.
-- Separate Android app project and debug APK export workflow.
+## Target platforms
+- PC (Windows desktop export) and Android are the initial targets.
+- iOS is planned for a later release.
 
-## Not implemented yet
-This is an early map-editor foundation. It does not yet include terrain sculpting/painting, object selection and moving, rotation/scale gizmos, asset importing, undo/redo, multiplayer collaboration, cloud publishing, or an in-app map test/play mode. Those are planned editor capabilities, not currently working features.
+## Editor features in this build
+- 3D viewport with orbit camera controls.
+- Mouse wheel and touch pinch zoom; drag to orbit on desktop and Android.
+- Create primitive parts: block, sphere, cylinder, capsule, plane, cone and torus, plus tree/building/spawn starter shapes.
+- Object hierarchy selection, rename, duplicate and delete.
+- Transform controls for position, rotation and scale.
+- Basic material color presets.
+- Save and reopen maps as `.syncromap` files.
+- Save a selected part as a reusable `.syncromodel` and insert saved models into maps.
 
-## Android APK build
-The GitHub Actions workflow **Build SYNCRO Live-Studio APK** exports a debug APK using Godot 4.4.1. Run it from the repository's **Actions** tab with **Run workflow**, then download the artifact named `SYNCRO-Live-Studio-debug-apk` after a successful run.
+## Build
+The GitHub Actions workflow exports an Android debug APK and a Windows desktop executable. Run it from the repository Actions tab or push a change under `live-studio/`. Download the `SYNCRO-Live-Studio-builds` artifact after a successful run.
 
-The Android export environment has not yet been validated by a successful workflow run, so an installable APK is not confirmed yet.
+## Current limitations
+This is an early editor foundation, not feature parity with Roblox Studio. It currently has primitive-based modeling and simple transforms; it does not yet provide viewport click-picking, drag gizmos, multi-part model grouping, mesh sculpting, imported 3D assets, undo/redo, terrain tools, collaboration, cloud publishing, or a map play-test mode. The Godot project and exports must still pass CI and be tested on actual PC and Android devices before release.
+
+## Project layout
+- `project.godot` — Godot project configuration.
+- `scenes/studio.tscn` — editor entry scene.
+- `scripts/studio.gd` — editor UI, viewport, map and model workflows.
+- `export_presets.cfg` — Android and Windows export presets.
