@@ -209,7 +209,7 @@ func _request(endpoint: String, payload: Dictionary) -> bool:
 	var response = await request_node.request_completed
 	busy = false
 	_last_http_status = int(response[1])
-	var response_body := response[3].get_string_from_utf8()
+	var response_body: String = response[3].get_string_from_utf8()
 	var parsed = JSON.parse_string(response_body)
 	if int(response[0]) != HTTPRequest.RESULT_SUCCESS:
 		status_label.text = "เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (" + str(response[0]) + ") กรุณาตรวจสอบอินเทอร์เน็ต"
