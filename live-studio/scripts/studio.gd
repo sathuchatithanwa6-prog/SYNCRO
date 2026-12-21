@@ -121,6 +121,7 @@ func _build_editor() -> void:
 	view_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view_container.stretch = true
 	view_container.mouse_filter = Control.MOUSE_FILTER_STOP
+	view_container.gui_input.connect(_on_view_input)
 	editor_panel.add_child(view_container)
 
 	viewport = SubViewport.new()
@@ -276,6 +277,9 @@ func _load_map(file_name: String) -> void:
 		status_label.text = "ไฟล์แมพไม่ถูกต้อง"
 		return
 	_new_map()
+	for child in world_root.get_children():
+		if child is MeshInstance3D:
+			child.queue_free()
 	map_objects.clear()
 	for item in parsed["objects"]:
 		if item is Dictionary and item.has("type") and item.has("position"):
@@ -309,7 +313,7 @@ func _update_camera() -> void:
 	camera.position = direction * camera_distance
 	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
 
-func _gui_input(event: InputEvent) -> void:
+func _on_view_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			dragging = event.pressed
