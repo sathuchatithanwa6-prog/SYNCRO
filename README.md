@@ -19,15 +19,17 @@ A starter project for an Android-first open-world farming sandbox.
 
 ## Current limitations
 This is a playable foundation, not a finished Roblox-scale online game.
-- Multiplayer server and world persistence are not connected yet.
-- Android touch controls and Android export signing still need implementation.
+- Android touch movement, jump, orbit camera and pinch zoom are implemented; actual device testing is still required.
+- Multiplayer currently uses direct-IP ENet hosting on port 24560. It does not yet include matchmaking, NAT traversal, relay hosting, or persistent online worlds.
+- Friend search and requests plus cloud-world tables have a prepared Supabase migration under `supabase/migrations/`, but the migration and app integration are not active yet. The existing authentication project is not confirmed as a dedicated SYNCRO backend.
+- Current Android releases are debug-signed builds, not production store-signed packages.
 - The in-game version checker reads the latest GitHub Release and displays its notes; APK installation is handed off to Android.
 - Downloadable content can be updated without replacing the APK; native code, engine, or permission changes may still require an APK update.
 
 ## Planned next systems
 1. Android touch UI and camera controls.
-2. Player accounts and secure `BM.ui` game sessions.
-3. Multiplayer world server and saved player worlds.
+2. Dedicated free-tier backend for profile search, friend requests, and cloud world saves.
+3. Free multiplayer relay/matchmaking service to replace direct-IP-only hosting.
 4. Creator tools for building and publishing worlds.
 5. Signed manifest + versioned content packs for in-game updates.
 6. Language packs downloadable from the update service.
