@@ -66,12 +66,22 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --quit
 
+      - name: Validate game scripts before export
+        run: |
+          mkdir -p build
+          set -o pipefail
+          godot --headless --path . --quit-after 3 2>&1 | tee build/runtime-check.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" build/runtime-check.log; then
+            echo "Godot reported a script error; refusing to publish this APK."
+            exit 1
+          fi
+
       - name: Export Android APK
         run: |
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/SYNCRO-Android-debug.apk
           test -s build/SYNCRO-Android-debug.apk
-          aapt dump badging build/SYNCRO-Android-debug.apk | tee build/apk-metadata.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging build/SYNCRO-Android-debug.apk | tee build/apk-metadata.txt
           grep -F "package: name='com.syncro.game'" build/apk-metadata.txt
           grep -F "application-label:'SYNCRO'" build/apk-metadata.txt
 
