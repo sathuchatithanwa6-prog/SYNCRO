@@ -4,13 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - "project.godot"
-      - "scenes/**"
-      - "scripts/**"
-      - "assets/**"
-      - ".github/workflows/build-android.yml"
-  push:
     tags: ["v*"]
 
 permissions:
