@@ -8,7 +8,7 @@ on:
       - ".github/workflows/build-live-studio-android.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -37,3 +37,16 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish SYNCRO Live-Studio release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: studio-v0.1.${{ github.run_number }}
+          name: SYNCRO Live-Studio v0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            artifacts/SYNCRO-Live-Studio-debug.apk
+            artifacts/SYNCRO-Live-Studio.exe
+          fail_on_unmatched_files: true
+          generate_release_notes: true
