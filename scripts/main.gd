@@ -257,6 +257,172 @@ func _build_network_controls() -> void:
 	join.pressed.connect(_show_join_dialog)
 	row.add_child(join)
 
+	var friends := Button.new()
+	friends.text = "เพื่อน"
+	friends.custom_minimum_size = Vector2(86, 42)
+	friends.pressed.connect(_open_social_dialog)
+	row.add_child(friends)
+
+	var cloud_save := Button.new()
+	cloud_save.text = "Cloud Save"
+	cloud_save.custom_minimum_size = Vector2(112, 42)
+	cloud_save.pressed.connect(_save_cloud_world)
+	row.add_child(cloud_save)
+
+	var cloud_load := Button.new()
+	cloud_load.text = "โหลดโลก"
+	cloud_load.custom_minimum_size = Vector2(92, 42)
+	cloud_load.pressed.connect(_load_cloud_world)
+	row.add_child(cloud_load)
+
+
+func _open_social_dialog() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "SYNCRO · ระบบเพื่อน"
+	dialog.min_size = Vector2i(360, 460)
+	add_child(dialog)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	dialog.add_child(content)
+	var hint := Label.new()
+	hint.text = "ค้นหาด้วยชื่อผู้ใช้ที่ตรงกัน"
+	content.add_child(hint)
+	var username := LineEdit.new()
+	username.placeholder_text = "ชื่อผู้ใช้"
+	username.custom_minimum_size.y = 44
+	content.add_child(username)
+	var search := Button.new()
+	search.text = "ค้นหาผู้เล่น"
+	search.custom_minimum_size.y = 42
+	content.add_child(search)
+	var result_label := Label.new()
+	result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(result_label)
+	var request_button := Button.new()
+	request_button.text = "ส่งคำขอเป็นเพื่อน"
+	request_button.disabled = true
+	content.add_child(request_button)
+	var divider := HSeparator.new()
+	content.add_child(divider)
+	var incoming_title := Label.new()
+	incoming_title.text = "คำขอที่ได้รับ"
+	content.add_child(incoming_title)
+	var requests_box := VBoxContainer.new()
+	content.add_child(requests_box)
+	var selected_id := [""]
+	search.pressed.connect(func():
+		var query := username.text.strip_edges()
+		if query.is_empty():
+			result_label.text = "กรอกชื่อผู้ใช้ก่อน"
+			return
+		result_label.text = "กำลังค้นหา..."
+		request_button.disabled = true
+		var response: Dictionary = await SyncroBackend.search_profile(query)
+		if not response.ok:
+			result_label.text = "ค้นหาไม่สำเร็จ: " + str(response.error)
+			return
+		var rows: Array = response.data if response.data is Array else []
+		if rows.is_empty():
+			result_label.text = "ไม่พบชื่อผู้ใช้นี้"
+			return
+		var profile: Dictionary = rows[0]
+		var own_id := str(GameState.get_meta("auth_user", {}).get("id", ""))
+		if str(profile.get("id", "")) == own_id:
+			result_label.text = "นี่คือบัญชีของคุณ"
+			return
+		selected_id[0] = str(profile.get("id", ""))
+		result_label.text = str(profile.get("display_name", profile.get("username", "ผู้เล่น"))) + "  @" + str(profile.get("username", ""))
+		request_button.disabled = false
+	)
+	request_button.pressed.connect(func():
+		if selected_id[0].is_empty():
+			return
+		request_button.disabled = true
+		var response: Dictionary = await SyncroBackend.send_friend_request(selected_id[0])
+		result_label.text = "ส่งคำขอแล้ว" if response.ok else "ส่งไม่สำเร็จ: " + str(response.error)
+	)
+	var incoming: Dictionary = await SyncroBackend.incoming_requests()
+	if incoming.ok:
+		var own_id := str(GameState.get_meta("auth_user", {}).get("id", ""))
+		var count := 0
+		for item in incoming.data:
+			if str(item.get("receiver_id", "")) != own_id:
+				continue
+			count += 1
+			var actions := HBoxContainer.new()
+			var label := Label.new()
+			label.text = "คำขอจาก " + str(item.get("sender_id", "")).substr(0, 8)
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			actions.add_child(label)
+			var accept := Button.new()
+			accept.text = "ยอมรับ"
+			accept.pressed.connect(_respond_to_friend.bind(str(item.get("id", "")), true, dialog))
+			actions.add_child(accept)
+			var decline := Button.new()
+			decline.text = "ปฏิเสธ"
+			decline.pressed.connect(_respond_to_friend.bind(str(item.get("id", "")), false, dialog))
+			actions.add_child(decline)
+			requests_box.add_child(actions)
+		if count == 0:
+			var empty := Label.new()
+			empty.text = "ยังไม่มีคำขอเป็นเพื่อน"
+			requests_box.add_child(empty)
+	else:
+		var error_label := Label.new()
+		error_label.text = "โหลดคำขอไม่ได้: " + str(incoming.error)
+		requests_box.add_child(error_label)
+	dialog.popup_centered()
+
+func _respond_to_friend(request_id: String, accepted: bool, dialog: AcceptDialog) -> void:
+	var result: Dictionary = await SyncroBackend.respond_friend_request(request_id, accepted)
+	_set_status("อัปเดตคำขอเพื่อนแล้ว" if result.ok else "อัปเดตไม่สำเร็จ: " + str(result.error))
+	if result.ok and is_instance_valid(dialog):
+		dialog.queue_free()
+		_open_social_dialog()
+
+func _current_world_data() -> Dictionary:
+	return {
+		"version": 1,
+		"coins": GameState.coins,
+		"planted": GameState.planted,
+		"crop_stage": crop_stage,
+		"crop_timer": crop_timer,
+		"player_position": [player.position.x, player.position.y, player.position.z],
+		"saved_at": Time.get_datetime_string_from_system(true)
+	}
+
+func _save_cloud_world() -> void:
+	_set_status("กำลังบันทึกโลกขึ้น Cloud...")
+	var result: Dictionary = await SyncroBackend.save_world(_current_world_data())
+	_set_status("บันทึกโลกบน Cloud สำเร็จ" if result.ok else "บันทึกไม่สำเร็จ: " + str(result.error))
+
+func _load_cloud_world() -> void:
+	_set_status("กำลังโหลดข้อมูลโลก...")
+	var result: Dictionary = await SyncroBackend.load_world()
+	if not result.ok:
+		_set_status("โหลดโลกไม่สำเร็จ: " + str(result.error))
+		return
+	var rows: Array = result.data if result.data is Array else []
+	if rows.is_empty() or not rows[0].get("world_data", {}) is Dictionary:
+		_set_status("ยังไม่มีข้อมูล Cloud Save")
+		return
+	var data: Dictionary = rows[0].get("world_data", {})
+	GameState.coins = maxi(0, int(data.get("coins", 100)))
+	GameState.planted = bool(data.get("planted", false))
+	crop_stage = clampi(int(data.get("crop_stage", 0)), 0, 3)
+	crop_timer = maxf(0.0, float(data.get("crop_timer", 0.0)))
+	var position_data: Array = data.get("player_position", [0.0, 1.2, 4.0])
+	if position_data.size() == 3:
+		player.position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+	if is_instance_valid(crop_visual):
+		crop_visual.queue_free()
+	if GameState.planted:
+		_create_crop()
+		if crop_stage > 0:
+			_update_crop_visual()
+	_update_coins()
+	_set_status("โหลดโลกจาก Cloud สำเร็จ")
+
 func _layout_hud() -> void:
 	if is_instance_valid(touch_joystick):
 		touch_joystick.offset_top = -174
