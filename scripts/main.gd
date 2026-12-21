@@ -315,24 +315,11 @@ func _on_peer_disconnected(peer_id: int) -> void:
 func _spawn_remote_player(peer_id: int) -> void:
 	if remote_players.has(peer_id):
 		return
-	var avatar := MeshInstance3D.new()
+	var avatar_scene: PackedScene = preload("res://scenes/avatar_visual.tscn")
+	var avatar: Node3D = avatar_scene.instantiate()
 	avatar.name = "RemotePlayer_" + str(peer_id)
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.38
-	mesh.height = 1.7
-	avatar.mesh = mesh
-	avatar.position = Vector3(float(peer_id % 3) * 1.5, 0.85, -3.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#4e91e8")
-	avatar.material_override = mat
 	add_child(avatar)
 	remote_players[peer_id] = avatar
-
-func _clear_remote_players() -> void:
-	for avatar in remote_players.values():
-		if is_instance_valid(avatar):
-			avatar.queue_free()
-	remote_players.clear()
 
 @rpc("any_peer", "call_remote", "unreliable")
 func _submit_position(position: Vector3, yaw: float) -> void:
