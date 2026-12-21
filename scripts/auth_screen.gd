@@ -208,6 +208,9 @@ func _accept_session(session: Dictionary) -> void:
 	queue_free()
 
 func _clear_session() -> void:
+	clear_saved_session()
+
+static func clear_saved_session() -> void:
 	var config := ConfigFile.new()
 	config.set_value("auth", "refresh_token", "")
 	config.save(SESSION_PATH)
