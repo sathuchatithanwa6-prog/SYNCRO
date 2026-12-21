@@ -14,6 +14,7 @@ const GAMES := [
 		"status": "PLAYABLE",
 		"available": true,
 		"color": Color("#477f68"),
+		"cover": "res://assets/covers/farm_life.svg",
 		"players": "โลกทดลองสำหรับผู้เล่น"
 	},
 	{
@@ -24,6 +25,7 @@ const GAMES := [
 		"status": "COMING SOON",
 		"available": false,
 		"color": Color("#52769b"),
+		"cover": "res://assets/covers/open_world.svg",
 		"players": "กำลังพัฒนา"
 	},
 	{
@@ -34,6 +36,7 @@ const GAMES := [
 		"status": "COMING SOON",
 		"available": false,
 		"color": Color("#8a6c9e"),
+		"cover": "res://assets/covers/creator_island.svg",
 		"players": "กำลังพัฒนา"
 	}
 ]
@@ -74,9 +77,16 @@ func _build_home() -> void:
 	top.add_theme_constant_override("separation", 14)
 	page.add_child(top)
 
+	var brand_icon := TextureRect.new()
+	brand_icon.texture = load("res://assets/icons/syncro_mark.svg")
+	brand_icon.custom_minimum_size = Vector2(42, 42)
+	brand_icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	brand_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(brand_icon)
+
 	var brand := Label.new()
 	brand.text = "SYNCRO"
-	brand.add_theme_font_size_override("font_size", 30)
+	brand.add_theme_font_size_override("font_size", 26)
 	brand.add_theme_color_override("font_color", Color("#ffffff"))
 	top.add_child(brand)
 
@@ -137,18 +147,13 @@ func _make_game_card(game: Dictionary) -> Control:
 	content.add_theme_constant_override("separation", 9)
 	card.add_child(content)
 
-	var cover := PanelContainer.new()
-	cover.custom_minimum_size = Vector2(0, 112)
-	cover.add_theme_stylebox_override("panel", _panel_style(game["color"], 12))
+	var cover := TextureRect.new()
+	cover.custom_minimum_size = Vector2(0, 128)
+	cover.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cover.texture = load(game["cover"])
+	cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	content.add_child(cover)
-
-	var cover_label := Label.new()
-	cover_label.text = "SYNCRO"
-	cover_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cover_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cover_label.add_theme_font_size_override("font_size", 23)
-	cover_label.add_theme_color_override("font_color", Color.WHITE)
-	cover.add_child(cover_label)
 
 	var genre := Label.new()
 	genre.text = game["genre"]
@@ -208,19 +213,13 @@ func _show_details(game: Dictionary) -> void:
 	body.add_theme_constant_override("separation", 14)
 	panel.add_child(body)
 
-	var cover := PanelContainer.new()
-	cover.custom_minimum_size = Vector2(0, 100)
-	cover.add_theme_stylebox_override("panel", _panel_style(game["color"], 12))
+	var cover := TextureRect.new()
+	cover.custom_minimum_size = Vector2(0, 145)
+	cover.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cover.texture = load(game["cover"])
+	cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	body.add_child(cover)
-
-	var cover_title := Label.new()
-	cover_title.text = game["title"]
-	cover_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cover_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cover_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cover_title.add_theme_font_size_override("font_size", 21)
-	cover_title.add_theme_color_override("font_color", Color.WHITE)
-	cover.add_child(cover_title)
 
 	var description := Label.new()
 	description.text = game["description"] + "\n\nสถานะ: " + game["status"] + "\n" + game["players"]
