@@ -43,3 +43,16 @@ The app now opens on a Roblox-inspired game discovery screen before entering the
 - "SYNCRO Open World" and "Creator Island" are displayed as upcoming experiences; their Play buttons remain disabled until those modes are implemented.
 
 This is a native Godot UI prototype. The cards currently use generated color panels rather than uploaded game artwork, and the experience list is currently defined in `scripts/home_menu.gd`.
+
+
+## Original SYNCRO visual assets
+
+The game discovery screen now uses original project-owned SVG artwork rather than generic emoji or Android system emoji:
+
+- `assets/covers/farm_life.svg`
+- `assets/covers/open_world.svg`
+- `assets/covers/creator_island.svg`
+- `assets/icons/syncro_mark.svg`
+- `assets/icons/home.svg`, `discover.svg`, `library.svg`, `settings.svg`, and `play.svg`
+
+These are custom vector assets created for SYNCRO, so they can be recolored and refined as the game's visual identity develops. They are not third-party stock images. The current game cards and details panel load their matching SVG cover directly.
