@@ -131,14 +131,6 @@ func _build_home() -> void:
 	search_button.pressed.connect(_show_search)
 	top.add_child(search_button)
 
-	var update_button := Button.new()
-	update_button.text = "ตรวจสอบอัปเดต"
-	update_button.custom_minimum_size = Vector2(112, 42)
-	update_button.add_theme_font_size_override("font_size", 12)
-	update_button.add_theme_color_override("font_color", ink)
-	update_button.add_theme_stylebox_override("normal", _panel_style(Color("#edf0f4"), 12))
-	update_button.pressed.connect(_check_updates)
-	top.add_child(update_button)
 
 	# Discovery tabs
 	var tabs := HBoxContainer.new()
