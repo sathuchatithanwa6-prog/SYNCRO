@@ -21,7 +21,7 @@ A starter project for an Android-first open-world farming sandbox.
 This is a playable foundation, not a finished Roblox-scale online game.
 - Android touch movement, jump, orbit camera and pinch zoom are implemented; actual device testing is still required.
 - Multiplayer currently uses direct-IP ENet hosting on port 24560. It does not yet include matchmaking, NAT traversal, relay hosting, or persistent online worlds.
-- Friend search and requests plus cloud-world tables have a prepared Supabase migration under `supabase/migrations/`, but the migration and app integration are not active yet. The existing authentication project is not confirmed as a dedicated SYNCRO backend.
+- Supabase authentication, public profile search, friend requests, and private cloud-world storage use the existing shared project with `syncro_`-prefixed tables and Row Level Security. The game now includes friend-request and Cloud Save/Load controls; these flows still require runtime testing with two real accounts on Android.
 - Current Android releases are debug-signed builds, not production store-signed packages.
 - The in-game version checker reads the latest GitHub Release and displays its notes; APK installation is handed off to Android.
 - Downloadable content can be updated without replacing the APK; native code, engine, or permission changes may still require an APK update.
