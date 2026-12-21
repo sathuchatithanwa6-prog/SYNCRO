@@ -17,23 +17,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
-
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
       - name: Install Godot 4.4.1 and export templates
         run: |
           curl -L --fail --retry 3 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
@@ -45,28 +41,27 @@ jobs:
           cp "$RUNNER_TEMP/godot-templates/templates/"* "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
           mkdir -p "$HOME/.android" "$HOME/.config/godot"
           keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
           EOF
-
       - name: Import Live-Studio project
         run: godot --headless --editor --path live-studio --quit
-
       - name: Export Android APK
         run: |
           mkdir -p artifacts
-          godot --headless --verbose --path live-studio --export-debug "Android" artifacts/SYNCRO-Live-Studio-Android.apk
-          test -s artifacts/SYNCRO-Live-Studio-Android.apk
-
+          godot --headless --verbose --path live-studio --export-debug "Android" ../artifacts/SYNCRO-Live-Studio-Android.apk
+          test -s ../artifacts/SYNCRO-Live-Studio-Android.apk
       - name: Export Windows desktop
         run: |
-          godot --headless --verbose --path live-studio --export-release "Windows Desktop" artifacts/SYNCRO-Live-Studio-Windows.exe
-          test -s artifacts/SYNCRO-Live-Studio-Windows.exe
-
+          godot --headless --verbose --path live-studio --export-release "Windows Desktop" ../artifacts/SYNCRO-Live-Studio-Windows.exe
+          test -s ../artifacts/SYNCRO-Live-Studio-Windows.exe
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -74,7 +69,6 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
           retention-days: 30
-
       - name: Publish Live-Studio release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
