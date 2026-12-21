@@ -44,7 +44,8 @@ func search_profile(username: String) -> Dictionary:
 	return await _call(HTTPClient.METHOD_GET, "/rest/v1/syncro_profiles?select=id,username,display_name&username=eq." + safe_name + "&limit=1")
 
 func send_friend_request(receiver_id: String) -> Dictionary:
-	return await _call(HTTPClient.METHOD_POST, "/rest/v1/syncro_friend_requests", {"receiver_id": receiver_id}, "return=representation")
+	var sender_id := str(GameState.get_meta("auth_user", {}).get("id", ""))
+	return await _call(HTTPClient.METHOD_POST, "/rest/v1/syncro_friend_requests", {"sender_id": sender_id, "receiver_id": receiver_id}, "return=representation")
 
 func incoming_requests() -> Dictionary:
 	return await _call(HTTPClient.METHOD_GET, "/rest/v1/syncro_friend_requests?select=id,sender_id,receiver_id,status,created_at&status=eq.pending&order=created_at.desc")
