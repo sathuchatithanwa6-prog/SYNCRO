@@ -437,3 +437,11 @@ func _add_key(action: String, key: Key) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = key
 	InputMap.action_add_event(action, event)
+
+
+func _clear_remote_players() -> void:
+	for peer_id in remote_players.keys():
+		var avatar: Node3D = remote_players[peer_id]
+		if is_instance_valid(avatar):
+			avatar.queue_free()
+	remote_players.clear()
