@@ -48,13 +48,14 @@ func _build_ui() -> void:
 	platform.add_theme_color_override("font_color", Color("#77aee8"))
 	header.add_child(platform)
 
-	var body := HBoxContainer.new()
+	var mobile_layout := get_viewport_rect().size.x < 820.0
+	var body: BoxContainer = VBoxContainer.new() if mobile_layout else HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 8)
 	root.add_child(body)
 	var side_scroll := ScrollContainer.new()
-	side_scroll.custom_minimum_size.x = 265
-	side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_scroll.custom_minimum_size = Vector2(0, 220) if mobile_layout else Vector2(265, 0)
+	side_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if mobile_layout else Control.SIZE_EXPAND_FILL
 	body.add_child(side_scroll)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
