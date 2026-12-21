@@ -72,8 +72,6 @@ func _build() -> void:
 	login.pressed.connect(func(): _show_mode("login"))
 	var submit := _button("ดำเนินการต่อ", stack, true)
 	submit.pressed.connect(_submit)
-	var recover := _button("ลืมรหัสผ่าน", stack)
-	recover.pressed.connect(_recover_password)
 	var back := _button("กลับ", stack)
 	back.pressed.connect(func(): _show_mode("welcome"))
 	request_node = HTTPRequest.new()
@@ -117,7 +115,7 @@ func _show_mode(next_mode: String) -> void:
 	status_label.text = "เลือกสมัครสมาชิกหรือเข้าสู่ระบบ" if mode == "welcome" else ("กรอกชื่อผู้ใช้ อีเมล และรหัสผ่านอย่างน้อย 8 ตัว" if mode == "signup" else ("กรอกอีเมลเพื่อรับลิงก์ตั้งรหัสผ่านใหม่" if mode == "recover" else "เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน"))
 	for child in get_child(1).get_child(0).get_child(0).get_children():
 		if child is Button:
-			child.visible = (child.text == "สมัครสมาชิก" or child.text == "เข้าสู่ระบบ") if mode == "welcome" else ((child.text == "ดำเนินการต่อ" or child.text == "กลับ") or (child.text == "ลืมรหัสผ่าน" and mode == "login"))
+			child.visible = (child.text == "สมัครสมาชิก" or child.text == "เข้าสู่ระบบ") if mode == "welcome" else (child.text == "ดำเนินการต่อ" or child.text == "กลับ")
 
 func _restore_session() -> void:
 	var config := ConfigFile.new()
@@ -190,18 +188,6 @@ func _submit() -> void:
 				_accept_session(_last_session)
 			else:
 				status_label.text = "ไม่พบข้อมูลเซสชัน กรุณาลองใหม่"
-
-func _recover_password() -> void:
-	if mode != "login" or busy:
-		return
-	_show_mode("recover")
-	var email := email_input.text.strip_edges()
-	if not email.contains("@"):
-		status_label.text = "กรอกอีเมลบัญชีของคุณก่อน แล้วกดลืมรหัสผ่านอีกครั้ง"
-		return
-	status_label.text = "กำลังส่งคำขอ..."
-	if await _request("/auth/v1/recover", {"email": email}):
-		status_label.text = "ส่งคำขอตั้งรหัสผ่านใหม่แล้ว หากอีเมลไม่เข้าให้ตรวจสอบ Spam"
 
 func _accept_session(session: Dictionary) -> void:
 	var refresh_token := str(session.get("refresh_token", ""))
