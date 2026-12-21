@@ -30,7 +30,7 @@ func _call(method: int, path: String, payload: Variant = null, prefer: String = 
 	var response = await req.request_completed
 	req.queue_free()
 	var status := int(response[1])
-	var raw := response[3].get_string_from_utf8()
+	var raw: String = response[3].get_string_from_utf8()
 	var parsed: Variant = JSON.parse_string(raw) if not raw.is_empty() else []
 	if status < 200 or status >= 300:
 		var message := "คำขอล้มเหลว (" + str(status) + ")"
