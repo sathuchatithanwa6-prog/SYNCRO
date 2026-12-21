@@ -212,9 +212,17 @@ func _make_mesh(kind: String) -> Mesh:
 		"cylinder", "spawn": return CylinderMesh.new()
 		"capsule": return CapsuleMesh.new()
 		"plane": return PlaneMesh.new()
-		"cone": return ConeMesh.new()
+		"cone":
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.5
+			return cone
 		"torus": return TorusMesh.new()
-		"tree": return ConeMesh.new()
+		"tree":
+			var tree := CylinderMesh.new()
+			tree.top_radius = 0.0
+			tree.bottom_radius = 0.5
+			return tree
 	return BoxMesh.new()
 
 func _default_position(kind: String) -> Vector3:
@@ -342,7 +350,7 @@ func _save_map() -> void:
 		_refresh_maps()
 
 func _load_map(file_name: String) -> void:
-	var data := _read_json(MAP_DIR.path_join(file_name))
+	var data: Variant = _read_json(MAP_DIR.path_join(file_name))
 	if not data is Dictionary or not data.get("objects") is Array:
 		status_label.text = "Invalid map file"; return
 	_new_map()
@@ -381,7 +389,7 @@ func _save_model() -> void:
 		_refresh_models()
 
 func _load_model(file_name: String) -> void:
-	var data := _read_json(MODEL_DIR.path_join(file_name))
+	var data: Variant = _read_json(MODEL_DIR.path_join(file_name))
 	if not data is Dictionary or not data.get("object") is Dictionary: return
 	var node := _create_from_data(data.object)
 	node.position += Vector3(1.5,0,1.5)
@@ -429,7 +437,7 @@ func _read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path): return null
 	var file := FileAccess.open(path,FileAccess.READ)
 	if file == null: return null
-	var value := JSON.parse_string(file.get_as_text())
+	var value: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	return value
 
@@ -468,7 +476,7 @@ func _on_view_input(event: InputEvent) -> void:
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP: _zoom(-1.0)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN: _zoom(1.0)
 	elif event is InputEventMouseMotion and drag:
-		var delta := event.position-last_pointer
+		var delta: Vector2 = event.position-last_pointer
 		last_pointer = event.position
 		_orbit(delta)
 	elif event is InputEventScreenTouch:
@@ -486,7 +494,7 @@ func _on_view_input(event: InputEvent) -> void:
 		elif touch_points.size() >= 2:
 			touch_points[event.index] = event.position
 			var points := touch_points.values()
-			var current := points[0].distance_to(points[1])
+			var current: float = (points[0] as Vector2).distance_to(points[1] as Vector2)
 			if pinch_distance > 0.0: _zoom((pinch_distance-current)*0.025)
 			pinch_distance = current
 
