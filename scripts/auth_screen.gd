@@ -232,7 +232,9 @@ func _submit() -> void:
 		return
 	if mode == "signup":
 		var username := username_input.text.strip_edges()
-		if username.length() < 3 or username.length() > 24 or not username.is_valid_identifier():
+		var username_regex := RegEx.new()
+		username_regex.compile("^[A-Za-z0-9_]{3,24}$")
+		if username_regex.search(username) == null:
 			status_label.text = "ชื่อผู้ใช้ต้องมี 3–24 ตัว ใช้ a-z, 0-9 หรือ _ เท่านั้น"
 			return
 		status_label.text = "กำลังสร้างบัญชี..."
