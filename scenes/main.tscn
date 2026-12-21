@@ -37,24 +37,3 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Title" type="Label" parent="CanvasLayer/HUD"]
-offset_left = 24.0
-offset_top = 18.0
-offset_right = 420.0
-offset_bottom = 58.0
-theme_override_font_sizes/font_size = 28
-text = "SYNCRO"
-
-[node name="Hint" type="Label" parent="CanvasLayer/HUD"]
-offset_left = 24.0
-offset_top = 62.0
-offset_right = 800.0
-offset_bottom = 96.0
-text = "WASD: Move  |  Space: Jump  |  E: Plant / Harvest  |  Esc: Settings"
-
-[node name="Status" type="Label" parent="CanvasLayer/HUD"]
-offset_left = 24.0
-offset_top = 104.0
-offset_right = 520.0
-offset_bottom = 140.0
-text = "Farm plot: empty"
