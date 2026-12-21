@@ -1,4 +1,4 @@
-name: Build SYNCRO Live-Studio APK
+name: Build SYNCRO Live-Studio (Android + Windows)
 
 on:
   workflow_dispatch:
@@ -27,10 +27,13 @@ jobs:
           mkdir -p artifacts
           godot --headless --path live-studio --export-debug "Android" ../artifacts/SYNCRO-Live-Studio-debug.apk
 
-      - name: Upload APK artifact
+      - name: Export Windows desktop build
+        run: godot --headless --path live-studio --export-debug "Windows Desktop" ../artifacts/SYNCRO-Live-Studio.exe
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: SYNCRO-Live-Studio-debug-apk
-          path: artifacts/SYNCRO-Live-Studio-debug.apk
+          name: SYNCRO-Live-Studio-builds
+          path: artifacts/*
           if-no-files-found: error
           retention-days: 14
